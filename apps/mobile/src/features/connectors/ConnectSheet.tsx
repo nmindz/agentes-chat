@@ -776,7 +776,7 @@ function ConnectStep({
   const [own, setOwn] = useState(false);
   const busy = start.isPending || complete.isPending || withKey.isPending || connect.isPending || installer.busy;
   const serverUrl = fixed ?? (def?.kind === "remote_mcp" ? def.serverUrl : url.trim());
-  const shownName = name || serverUrl.replace(/^https?:\/\//i, "").split("/")[0] || "";
+  const shownName = name || serverUrl.replace(/^(https?|stdio):\/\//i, "").split("/")[0] || "";
   // A Telegram bot connects with the token @BotFather gives, not an API key.
   const telegram = def?.id === "telegram";
   // A git host (GitLab, Bitbucket, a git server) connects with an access token, and may run at its own address.
