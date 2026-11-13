@@ -1421,6 +1421,36 @@ without an OAuth app) or the GitHub App.
 </details>
 
 <details>
+<summary><b>MCP servers this server runs, and older SSE ones</b></summary>
+
+**Settings → Connectors → Add an MCP server** takes any MCP server by address: public `https://`, and on
+a private network or over `http://` only through `OUTBOUND_ALLOW_HOSTS` / `OUTBOUND_ALLOW_CIDRS` (above).
+A server that only speaks the older SSE transport works too: the connection tries Streamable HTTP first.
+
+- **`MCP_STDIO_SERVERS=/etc/agentes/mcp.json`** lists the MCP servers this server runs itself, as local
+  processes (stdio), in the shape Claude Desktop uses:
+
+  ```json
+  {
+    "mcpServers": {
+      "notes": { "command": "npx", "args": ["-y", "some-notes-mcp"], "env": { "NOTES_TOKEN": "…" }, "label": "Notes" },
+      "files": { "command": "/opt/mcp/files", "orgs": ["<workspace id>"] }
+    }
+  }
+  ```
+
+  Each one appears in that dialog as a button, and its address is `stdio://<name>`. `orgs` limits it to
+  the workspaces listed (unset: every workspace on this server). The command runs as the server's own
+  user, so only this file adds one: no workspace can type a command. A file that isn't valid is logged
+  at boot and no local server is offered until it is fixed.
+
+Whichever the kind, a server's tools are listed, classified (read, write, or approval) and audited the
+same way, and sensitive ones ask a person before they run. A local server keeps its process open between
+calls (one per workspace and server, closed after five idle minutes), so it keeps the state it built.
+
+</details>
+
+<details>
 <summary><b>GitHub as an app</b></summary>
 
 Connected with a person's GitHub account, agents open pull requests and comment as that person. With the
