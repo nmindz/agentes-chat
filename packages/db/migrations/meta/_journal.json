@@ -2752,6 +2752,13 @@
       "when": 1796473106837,
       "tag": "0397_account_provider_hold",
       "breakpoints": true
+    },
+    {
+      "idx": 395,
+      "version": "7",
+      "when": 1796491405240,
+      "tag": "0398_instance_mcp_servers",
+      "breakpoints": true
     }
   ]
 }
