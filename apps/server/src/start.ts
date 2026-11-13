@@ -73,6 +73,7 @@ import {
   isAgentesCloud,
   isBlockedAddress,
   laneLimits,
+  loadStdioServers,
   memoryBudget,
   meterComposio,
   moveIssueComments,
@@ -94,6 +95,7 @@ import {
   setScreenJudgments,
   setServerLending,
   setServerStartedAt,
+  setStdioServers,
   setSurface,
   setWakeAtRunStart,
   setWorkspaceComputers,
@@ -439,6 +441,17 @@ async function boot(
   if (!isAgentesCloud(config.PUBLIC_URL)) allowOutbound(outboundLists);
   else if (outboundLists.hosts.length || outboundLists.cidrs.length)
     log.warn("OUTBOUND_ALLOW_HOSTS and OUTBOUND_ALLOW_CIDRS are ignored on agentes.chat Cloud");
+  // The servers this one runs itself (stdio): the operator's file, or none.
+  if (config.MCP_STDIO_SERVERS) {
+    try {
+      setStdioServers(loadStdioServers(config.MCP_STDIO_SERVERS));
+    } catch (error) {
+      console.error(
+        `MCP_STDIO_SERVERS: ${error instanceof Error ? error.message : String(error)}: no local MCP server`,
+      );
+      setStdioServers([]);
+    }
+  }
   // Per-process caches for agent/org/channel config, scopes, connections, credential rows (30 s TTL).
   enableCaches();
   setServerStartedAt();
