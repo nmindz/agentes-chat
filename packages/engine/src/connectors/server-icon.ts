@@ -80,7 +80,8 @@ export function iconCandidates(serverUrl: string, icons: unknown): McpIcon[] {
     if (icon.src.startsWith("data:")) return /^data:image\/(png|jpe?g|webp);base64,/i.test(icon.src);
     try {
       const u = new URL(icon.src);
-      return u.protocol === "https:" && u.origin === origin && !/\.svgz?$/i.test(u.pathname);
+      // `stdio:` servers have no origin to read one from (they send theirs inline, as a `data:` URI).
+      return u.protocol === "https:" && origin !== "null" && u.origin === origin && !/\.svgz?$/i.test(u.pathname);
     } catch {
       return false;
     }

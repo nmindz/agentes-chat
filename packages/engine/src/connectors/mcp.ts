@@ -2,7 +2,8 @@ import { type ComposioClient, composioFile, FileTooLargeError } from "@agentesch
 import { and, eq, schema } from "@agenteschat/db";
 import type { ToolImage } from "@agenteschat/providers";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { SSEClientTransport } from "@modelcontextprotocol/sdk/client/sse.js";
+import { StreamableHTTPClientTransport, StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { FetchLike, Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import type { jsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/types.js";
 import { ARTIFACT_LIMITS, type ArtifactDeps, createFileArtifact, fileBytesOf, fileReach } from "../artifacts";
@@ -52,6 +53,7 @@ import { auditLabel, personalTool, usableConnections } from "./personal";
 import { applyToolPins } from "./pins";
 import { type ComposioWay, composioAction, presetForServer } from "./presets";
 import type { McpServerInfo } from "./server-icon";
+import { connectAny } from "./stdio";
 
 /** A tool as an MCP server lists it. */
 export interface McpTool {
@@ -94,8 +96,9 @@ interface ServerListing {
 }
 
 /**
- * Opens a session to a connection's server (or one not stored yet). Default: streamable HTTP; tests: in-process. A
- * service through Composio is opened by its workspace and Composio account (`withComposio`).
+ * Opens a session to a connection's server (or one not stored yet). Default: streamable HTTP, or the SSE one where
+ * the server speaks only that; tests: in-process. A `stdio:` connection is the operator's own process (`connectAny`),
+ * and a service through Composio is opened by its workspace and Composio account (`withComposio`).
  */
 export type McpConnect = (
   connection: Pick<ConnectorConnection, "serverUrl"> &
@@ -209,10 +212,14 @@ export async function mcpSessionOver(transport: Transport): Promise<McpSession> 
 const MASKED_FROM = 8;
 
 /**
- * A session over streamable HTTP whose failures hold none of the header values it was opened with: a server may repeat
- * what it was sent in its refusal, and that text goes to the log, the connection's last error and the agent. The
- * error thrown is the server's own (its class and code are read), with its words changed. A tool's answer flagged as
- * an error is a refusal in the server's words too; any other answer is left as it came.
+ * A connection's session over HTTP: Streamable HTTP, and where the server answers its `POST` with 404 or 405 (one
+ * that only speaks the older SSE transport), the SSE transport. Any other failure (a refusal, a redirect off its
+ * origin) is the modern one's, and nothing more is sent.
+ *
+ * Its failures hold none of the header values it was opened with: a server may repeat what it was sent in its
+ * refusal, and that text goes to the log, the connection's last error and the agent. The error thrown is the server's
+ * own (its class and code are read), with its words changed. A tool's answer flagged as an error is a refusal in the
+ * server's words too; any other answer is left as it came.
  */
 export const connectOverHttp: McpConnect = async (connection, headers) => {
   const secrets = Object.entries(headers)
@@ -239,14 +246,23 @@ export const connectOverHttp: McpConnect = async (connection, headers) => {
       }
       throw error;
     });
-  const session = await masked(
-    mcpSessionOver(
-      new StreamableHTTPClientTransport(new URL(connection.serverUrl), {
-        requestInit: { headers },
-        fetch: tolerantMcpFetch(outboundFetch({ ownRedirects: true, localMcp: true })),
-      }),
-    ),
-  );
+  const url = new URL(connection.serverUrl);
+  const fetch = tolerantMcpFetch(outboundFetch({ ownRedirects: true, localMcp: true }));
+  const open = async () => {
+    try {
+      return await mcpSessionOver(new StreamableHTTPClientTransport(url, { requestInit: { headers }, fetch }));
+    } catch (streamable) {
+      if (!(streamable instanceof StreamableHTTPError) || (streamable.code !== 404 && streamable.code !== 405)) {
+        throw streamable;
+      }
+      try {
+        return await mcpSessionOver(new SSEClientTransport(url, { requestInit: { headers }, fetch }));
+      } catch {
+        throw streamable;
+      }
+    }
+  };
+  const session = await masked(open());
   return {
     ...session,
     listTools: () => masked(session.listTools()),
@@ -256,6 +272,11 @@ export const connectOverHttp: McpConnect = async (connection, headers) => {
     },
   };
 };
+
+/** Any connection's session: a local server this one runs (`stdio://`), or an http(s) one. */
+export function connectMcp(...[connection, headers]: Parameters<McpConnect>): ReturnType<McpConnect> {
+  return connectAny(connectOverHttp)(connection, headers);
+}
 
 const JSONRPC_MEMBERS = ["jsonrpc", "id", "method", "params", "result", "error"];
 
@@ -408,7 +429,8 @@ export function createConnectorToolSource(
     callerIdentity?: ReadonlyMap<string, string>;
   },
 ): ToolSource {
-  const connect = deps.connect ?? connectOverHttp;
+  // A `stdio:` connection is the operator's own server, kept open between calls (`connectMcp`).
+  const connect = deps.connect ?? connectMcp;
   /** `at` is the last try, `listed` the last listing that worked. */
   const cache = new Map<string, ({ at: number; listed: number } & ServerListing) | { at: number; failed: unknown }>();
   const listing = new Map<string, Promise<ServerListing>>();
