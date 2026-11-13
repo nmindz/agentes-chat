@@ -98,6 +98,7 @@ import {
   mailChoiceName,
   mailChoices,
 } from "@/components/MailConnect";
+import { McpServersCard } from "@/components/McpServersCard";
 import { CommandBlock } from "@/components/machine-bits";
 import { type OwnerTab, OwnerTabs, PersonalOf } from "@/components/OwnerScope";
 import { useOrg } from "@/components/org-context";
@@ -928,6 +929,7 @@ export function ConnectorsSection({
               }}
             />
           )}
+          {!loading && !personal && <McpServersCard />}
           {admin && !personal && othersCount > 0 && (
             <OthersPersonal
               items={tabs.others}
