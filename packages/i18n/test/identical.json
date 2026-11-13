@@ -2927,6 +2927,7 @@
       "channel.routineKind"
     ],
     "ja": [
+      "mcpServers.form.namePlaceholder",
       "live.sheet.args.k",
       "live.sheet.args.x",
       "live.slides.link.placeholder",
@@ -3123,6 +3124,7 @@
       "routines.github.pathsPlaceholder"
     ],
     "ko": [
+      "mcpServers.form.namePlaceholder",
       "live.sheet.args.k",
       "live.sheet.args.x",
       "live.slides.link.placeholder",
@@ -3312,6 +3314,7 @@
       "routines.github.pathsPlaceholder"
     ],
     "zh-Hans": [
+      "mcpServers.form.namePlaceholder",
       "channel.tooLong.fileName",
       "devices.system.android",
       "devices.system.ios",
@@ -3490,6 +3493,7 @@
       "routines.github.pathsPlaceholder"
     ],
     "id": [
+      "mcpServers.form.namePlaceholder",
       "rightHand.place.online",
       "drive.folder",
       "drive.folders",
