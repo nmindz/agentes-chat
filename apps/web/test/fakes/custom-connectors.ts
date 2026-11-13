@@ -144,6 +144,8 @@ export function createMockCustomConnectors(
   return {
     list: async (orgId, options) =>
       clone(list(orgId).filter((s) => options?.others || !s.ownerUserId || s.ownerUserId === meId())),
+    // The servers this one runs itself (stdio): the fake offers one, for the dialog's local picks.
+    localServers: async () => ctx.localMcpServers ?? [],
     connect: async (orgId, input) => {
       log("customConnectors.connect", orgId, {
         ...input,

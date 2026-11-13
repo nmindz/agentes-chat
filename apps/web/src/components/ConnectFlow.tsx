@@ -16,6 +16,7 @@ import {
   useGitHubApp,
   useGithubAccess,
   useInstallGitHubApp,
+  useLocalServers,
   useOwnOAuthClient,
   useRenameConnection,
   useStartOAuth,
@@ -305,6 +306,8 @@ function ConnectStep({
   // The lists Conectores reads (others' rows for who manages connectors): already in hand, and `sameOwner` skips them.
   const connections = useConnections(org.id, true, { others: admin });
   const servers = useCustomServers(org.id, true, { others: admin });
+  // The servers this server runs itself (stdio): only the operator's own file adds them, admins only pick one.
+  const local = useLocalServers(org.id, mode === undefined || mode === "add");
   const { connect } = useCustomServerAction(org.id);
   const withKey = useConnectWithKey(org.id);
   const oauth = useStartOAuth(org.id);
@@ -572,7 +575,16 @@ function ConnectStep({
             <p className="muted cflow__text">{t("connectFlow.customText")}</p>
           )}
           {askUrl && (
-            <Field label={t("connectors.serverUrl")} id="cflow-url" example={t("connectFlow.urlHelp")} error={urlError}>
+            <Field
+              label={t("connectors.serverUrl")}
+              id="cflow-url"
+              example={t("connectFlow.urlHelp")}
+              error={urlError}
+              hint={{
+                name: t("common.about", { label: t("connectors.serverUrl") }),
+                text: t("connectFlow.urlFormats"),
+              }}
+            >
               <Input
                 value={url}
                 onChange={(e) => {
@@ -583,6 +595,27 @@ function ConnectStep({
                 inputMode="url"
               />
             </Field>
+          )}
+          {askUrl && (local.data ?? []).length > 0 && (
+            <div className="cflow__local">
+              <p className="small muted">{t("connectFlow.localServers")}</p>
+              <div className="cflow__chips">
+                {(local.data ?? []).map((s) => (
+                  <Button
+                    key={s.name}
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      setUrl(s.serverUrl);
+                      setLabel(s.label);
+                      setNeedsKey(null);
+                    }}
+                  >
+                    {s.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
           )}
           {def === null && fixed === null && (
             <Field label={t("connectFlow.name")} id="cflow-name">
