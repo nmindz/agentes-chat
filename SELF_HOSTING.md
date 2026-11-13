@@ -1427,6 +1427,8 @@ without an OAuth app) or the GitHub App.
 a private network or over `http://` only through `OUTBOUND_ALLOW_HOSTS` / `OUTBOUND_ALLOW_CIDRS` (above).
 A server that only speaks the older SSE transport works too: the connection tries Streamable HTTP first.
 
+Two operator switches add servers this one runs itself, both off unless you set them:
+
 - **`MCP_STDIO_SERVERS=/etc/agentes/mcp.json`** lists the MCP servers this server runs itself, as local
   processes (stdio), in the shape Claude Desktop uses:
 
@@ -1441,8 +1443,31 @@ A server that only speaks the older SSE transport works too: the connection trie
 
   Each one appears in that dialog as a button, and its address is `stdio://<name>`. `orgs` limits it to
   the workspaces listed (unset: every workspace on this server). The command runs as the server's own
-  user, so only this file adds one: no workspace can type a command. A file that isn't valid is logged
-  at boot and no local server is offered until it is fixed.
+  user: no workspace can type a command. A file that isn't valid is logged at boot and no server of the
+  file is offered until it is fixed.
+- **`MCP_STDIO_EDITABLE=true`** lets the server's owner (its first account) do the same in **Settings →
+  Connectors → MCP servers this server runs**: add, change and remove servers with their command,
+  arguments, working folder, variables and workspaces, and **Test** one (it starts once and lists its
+  tools, or says why it didn't start). Variables are sealed with `AGENTES_SECRET` like AI keys and never
+  shown again, only their names; leave one empty when editing to keep it. Every process picks a change up
+  at once, and a changed server's processes restart at its next call. A name in `MCP_STDIO_SERVERS` wins
+  and shows there read-only. Changes are in every workspace's audit log. Without the switch the card only
+  lists the file's servers. Anyone who gets into the owner's account can run commands on this machine
+  with it on: turn it on only where that account is well kept (a strong password, a passkey).
+
+The official image runs as user `bun` and has `bun`/`bunx`, but not `node`, `npx`, `python` or `uvx`. A
+server published for `npx -y some-mcp` usually runs as `bunx some-mcp`; for others, build on the image:
+
+```dockerfile
+FROM ghcr.io/agentes-chat/agentes:latest
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends nodejs npm python3 pipx \
+  && rm -rf /var/lib/apt/lists/*
+USER bun
+```
+
+and point `AGENTES_IMAGE` at it. A server installed outside the image (a binary in a mounted volume) is
+named by its full path.
 
 Whichever the kind, a server's tools are listed, classified (read, write, or approval) and audited the
 same way, and sensitive ones ask a person before they run. A local server keeps its process open between
