@@ -23,7 +23,7 @@ import { alwaysKindOfWords, workspaceActionContext, workspaceActionWords } from 
 import { type AppPage, isAppPage } from "./app-pages";
 import { approveAlwaysHint } from "./approval-words";
 import type { ConnectedItem } from "./connected";
-import { isHttpsUrl, serverCovers } from "./custom-tools";
+import { isHttpsUrl, isServerUrl, serverCovers } from "./custom-tools";
 import { formatUsd, joinNames } from "./format";
 import { aiStateOf, PLAN_BRAIN } from "./no-ai";
 import type { Permission } from "./permissions";
@@ -523,7 +523,8 @@ export function actionCardOf(meta: Record<string, unknown> | null | undefined): 
       kind: "connect_app",
       forUserId,
       ...(typeof p.connector === "string" ? { connector: p.connector } : {}),
-      ...(typeof p.url === "string" && isHttpsUrl(p.url) ? { url: p.url } : {}),
+      // An MCP server by address, a private one or a local one this server runs, is one to connect too.
+      ...(typeof p.url === "string" && isServerUrl(p.url) ? { url: p.url } : {}),
       ...(p.signIn === "oauth" || p.signIn === "key" || p.signIn === "open" ? { signIn: p.signIn } : {}),
       ...(strings(p.scopes).length ? { scopes: strings(p.scopes).slice(0, 12) } : {}),
       ...(strings(p.deciderIds).length ? { deciderIds: strings(p.deciderIds).slice(0, 3) } : {}),

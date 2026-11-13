@@ -167,6 +167,7 @@ import type {
   JoinClaim,
   JoinRequest,
   LearnedSkill,
+  LocalMcpServer,
   LocalSpeech,
   Machine,
   MachineAccess,
@@ -2199,6 +2200,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     customConnectors: {
       list: async (orgId, options) =>
         (await request<{ servers: CustomServer[] }>(`${org(orgId)}/connectors/custom${othersQuery(options)}`)).servers,
+      localServers: async (orgId) =>
+        (await request<{ servers: LocalMcpServer[] }>(`${org(orgId)}/connectors/local-servers`)).servers,
       connect: (orgId, input) => request<CustomConnectStart>(`${org(orgId)}/connectors/custom`, { json: input }),
       refresh: (orgId, serverId) =>
         request<CustomServer>(`${org(orgId)}/connectors/custom/${enc(serverId)}/refresh`, { json: {} }),

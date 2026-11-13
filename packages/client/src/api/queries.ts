@@ -5590,6 +5590,16 @@ export function useCorrectMessage(orgId: string) {
 
 // ── Invites, custom MCP ─────────────────────────────────────────────────────
 
+/** The MCP servers this server runs itself (stdio), which its admins may connect (`MCP_STDIO_SERVERS`). */
+export const useLocalServers = (orgId: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.localServers(orgId),
+    queryFn: () => api.customConnectors.localServers(orgId),
+    enabled,
+  });
+};
+
 /** `others`: also everyone else's personal ones (who manages connectors gets them, as read-only rows). */
 export const useCustomServers = (orgId: string, enabled = true, { others = false } = {}) => {
   const api = useApi();
