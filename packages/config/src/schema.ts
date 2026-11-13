@@ -567,6 +567,12 @@ export const envVars = {
       "Whether a workspace's own model endpoint (Settings › AI keys › Other provider) may be on this server's network or over http: an Ollama, vLLM, LM Studio or LiteLLM next to it. The other addresses a workspace names (custom MCP servers and their sign-in, its own bucket, server icons, the pages agents read) reach a private network only through `OUTBOUND_ALLOW_CIDRS` or `OUTBOUND_ALLOW_HOSTS`. Unset: allowed, except on agentes.chat Cloud (https://app.agentes.chat) and with `ALLOW_SIGNUP=true`, where only public https addresses are, checked again at every connection.",
     section: "Agents",
   },
+  MCP_STDIO_SERVERS: {
+    schema: z.string().optional(),
+    description:
+      'Path to a JSON file listing the MCP servers this server runs as local processes (stdio), in Claude Desktop\'s shape: `{"mcpServers": {"<name>": {"command": "npx", "args": ["-y", "some-mcp"], "env": {"TOKEN": "…"}, "label": "Some MCP", "orgs": ["<workspace id>"]}}}`. Admins connect one by its `stdio://<name>` address; `orgs` limits it to those workspaces (unset: every workspace here). The commands run as this server\'s own user, so only this file adds them.',
+    section: "Agents",
+  },
   OUTBOUND_ALLOW_HOSTS: {
     schema: commaList(
       allowedHost,
